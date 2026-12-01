@@ -122,9 +122,9 @@ function dadosDeDemonstracao() {
     },
     // Encerrada neste mês
     {
-      id: 'os-2', numero: '2026-0002', dataAbertura: em(9), kmEntrada: 88300, queixa: 'Barulho na suspensão dianteira',
+      id: 'os-2', numero: '2026-0002', dataAbertura: em(4), kmEntrada: 88300, queixa: 'Barulho na suspensão dianteira',
       diagnostico: 'Amortecedores dianteiros vazando.', status: StatusOS.ENTREGUE,
-      codigoAcesso: 'GOL7HF89', linkEnviadoEm: em(9, -3), decisaoEm: em(8), dataEncerramento: em(6),
+      codigoAcesso: 'GOL7HF89', linkEnviadoEm: em(4, -3), decisaoEm: em(3, 20), dataEncerramento: em(0, 2),
       veiculoId: 'v-3', atendenteId: 'u-ana', mecanicoId: 'u-marcos',
       itens: [
         item('i-5', 'peça', 'Amortecedor dianteiro', 2, 390, SituacaoItem.APROVADO, { pecaId: 'p-6' }),
@@ -132,15 +132,15 @@ function dadosDeDemonstracao() {
         item('i-7', 'serviço', 'Alinhamento e balanceamento', 1, 130, SituacaoItem.APROVADO, { servicoId: 's-4' }),
       ],
       historico: [
-        { status: StatusOS.EM_DIAGNOSTICO, dataHora: em(9), usuarioId: 'u-ana', observacao: 'OS aberta' },
-        { status: StatusOS.AGUARDANDO_APROVACAO, dataHora: em(9, -2), usuarioId: 'u-marcos', observacao: 'Orçamento concluído' },
-        { status: StatusOS.EM_EXECUCAO, dataHora: em(8), observacao: 'Cliente aprovou 3 de 3 itens' },
-        { status: StatusOS.AGUARDANDO_PECA, dataHora: em(8, -4), usuarioId: 'u-marcos', observacao: 'Amortecedor chega amanhã' },
-        { status: StatusOS.EM_EXECUCAO, dataHora: em(7), usuarioId: 'u-marcos' },
-        { status: StatusOS.PRONTO, dataHora: em(6, 4), usuarioId: 'u-marcos' },
-        { status: StatusOS.ENTREGUE, dataHora: em(6), usuarioId: 'u-ana', observacao: 'Veículo entregue ao cliente' },
+        { status: StatusOS.EM_DIAGNOSTICO, dataHora: em(4), usuarioId: 'u-ana', observacao: 'OS aberta' },
+        { status: StatusOS.AGUARDANDO_APROVACAO, dataHora: em(4, -2), usuarioId: 'u-marcos', observacao: 'Orçamento concluído' },
+        { status: StatusOS.EM_EXECUCAO, dataHora: em(3, 20), observacao: 'Cliente aprovou 3 de 3 itens' },
+        { status: StatusOS.AGUARDANDO_PECA, dataHora: em(3, 16), usuarioId: 'u-marcos', observacao: 'Amortecedor chega amanhã' },
+        { status: StatusOS.EM_EXECUCAO, dataHora: em(2), usuarioId: 'u-marcos' },
+        { status: StatusOS.PRONTO, dataHora: em(0, 6), usuarioId: 'u-marcos' },
+        { status: StatusOS.ENTREGUE, dataHora: em(0, 2), usuarioId: 'u-ana', observacao: 'Veículo entregue ao cliente' },
       ],
-      pagamentos: [{ forma: 'Cartão de crédito', valor: 1130, data: em(6) }],
+      pagamentos: [{ forma: 'Cartão de crédito', valor: 1130, data: em(0, 2) }],
     },
     // Aguardando aprovação há mais de 2 dias
     {
