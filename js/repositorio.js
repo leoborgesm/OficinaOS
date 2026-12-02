@@ -12,7 +12,11 @@ export class Repositorio {
   carregar() {
     try {
       const bruto = this.armazenamento.getItem(CHAVE);
-      if (bruto) return new Oficina(JSON.parse(bruto));
+      if (bruto) {
+        const dados = JSON.parse(bruto);
+        if (Repositorio.formatoValido(dados)) return new Oficina(dados);
+        console.warn('Dados salvos em formato inesperado, recriando demonstração.');
+      }
     } catch (e) {
       console.warn('Dados salvos inválidos, recriando demonstração.', e);
     }
@@ -32,6 +36,18 @@ export class Repositorio {
   restaurarDemonstracao() {
     try { this.armazenamento.removeItem(CHAVE); } catch (e) { /* sem armazenamento */ }
     return this.carregar();
+  }
+
+  // confere a estrutura e as referências antes de usar os dados salvos
+  static formatoValido(d) {
+    if (!d || typeof d !== 'object' || Array.isArray(d)) return false;
+    const listas = ['usuarios', 'clientes', 'veiculos', 'pecas', 'servicos', 'ordens'];
+    if (!listas.every((k) => Array.isArray(d[k]))) return false;
+    if (d.usuarios.length === 0) return false;
+    const ids = (lista) => new Set(lista.map((x) => x && x.id));
+    const clientes = ids(d.clientes), veiculos = ids(d.veiculos), usuarios = ids(d.usuarios);
+    return d.veiculos.every((v) => clientes.has(v.clienteId)) &&
+      d.ordens.every((o) => veiculos.has(o.veiculoId) && usuarios.has(o.mecanicoId) && Array.isArray(o.itens || []));
   }
 
   static armazenamentoSeguro() {

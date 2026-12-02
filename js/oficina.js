@@ -56,10 +56,12 @@ export class Oficina {
     const t = termo.trim().toLowerCase();
     if (!t) return this.clientes;
     const placa = Veiculo.normalizarPlaca(termo);
+    // só compara com o CPF quando o termo não tem letras (senão é nome ou placa)
+    const digitos = /[a-z]/i.test(t) ? '' : t.replace(/\D/g, '');
     return this.clientes.filter((c) =>
       c.nome.toLowerCase().includes(t) ||
-      (t.replace(/\D/g, '') && c.cpf.replace(/\D/g, '').includes(t.replace(/\D/g, ''))) ||
-      (placa && this.veiculosDoCliente(c.id).some((v) => v.placa.includes(placa))));
+      (digitos.length >= 3 && c.cpf.replace(/\D/g, '').includes(digitos)) ||
+      (placa.length >= 3 && /[A-Z]/.test(placa) && this.veiculosDoCliente(c.id).some((v) => v.placa.includes(placa))));
   }
 
   veiculosDoCliente(clienteId) {
@@ -68,6 +70,7 @@ export class Oficina {
 
   // ------------------------------------------------------------ US03
   cadastrarMecanico({ nome, email, telefone }) {
+    nome = nome?.trim(); email = email?.trim();
     if (!nome || !email) throw new ErroDeNegocio('Nome e e-mail são obrigatórios.');
     if (this.usuarios.some((u) => u.email.toLowerCase() === email.toLowerCase())) throw new ErroDeNegocio('Este e-mail já está em uso.');
     const senhaProvisoria = Math.random().toString(36).slice(2, 8);
@@ -78,6 +81,8 @@ export class Oficina {
 
   // US03
   desativarMecanico(id) {
+    const emAndamento = this.listarOSDoMecanico(id).length;
+    if (emAndamento > 0) throw new ErroDeNegocio(`Este mecânico tem ${emAndamento} OS em andamento. Conclua-as antes de desativar.`);
     this.buscar(this.usuarios, id).desativar();
   }
 
@@ -87,17 +92,23 @@ export class Oficina {
 
   // ------------------------------------------------------------ US04
   cadastrarPeca(dados) {
-    if (!(Number(dados.preco) > 0)) throw new ErroDeNegocio('O preço deve ser maior que zero.');
-    if (this.pecas.some((p) => p.codigo === dados.codigo)) throw new ErroDeNegocio('Já existe uma peça com este código.');
-    const peca = new Peca(dados);
+    const codigo = (dados.codigo || '').trim().toUpperCase();
+    const descricao = (dados.descricao || '').trim();
+    if (!codigo || !descricao) throw new ErroDeNegocio('Código e descrição são obrigatórios.');
+    if (!(Number(dados.preco) >= 0.01)) throw new ErroDeNegocio('O preço deve ser de pelo menos R$ 0,01.');
+    if (this.pecas.some((p) => p.codigo.trim().toUpperCase() === codigo)) throw new ErroDeNegocio('Já existe uma peça com este código.');
+    const peca = new Peca({ ...dados, codigo, descricao });
     this.pecas.push(peca);
     return peca;
   }
 
   // US04
   cadastrarServico(dados) {
-    if (!(Number(dados.precoPadrao) > 0)) throw new ErroDeNegocio('O preço deve ser maior que zero.');
-    const servico = new Servico(dados);
+    const descricao = (dados.descricao || '').trim();
+    if (!descricao) throw new ErroDeNegocio('A descrição é obrigatória.');
+    if (!(Number(dados.precoPadrao) >= 0.01)) throw new ErroDeNegocio('O preço deve ser de pelo menos R$ 0,01.');
+    if (this.servicos.some((s) => s.descricao.trim().toLowerCase() === descricao.toLowerCase())) throw new ErroDeNegocio('Já existe um serviço com esta descrição.');
+    const servico = new Servico({ ...dados, descricao });
     this.servicos.push(servico);
     return servico;
   }

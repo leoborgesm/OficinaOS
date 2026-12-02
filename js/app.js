@@ -129,7 +129,7 @@ raiz.addEventListener('click', (ev) => {
   if (linha) ir(linha.dataset.href);
 });
 
-acoes.sair = () => { sessao.limpar(); ultimoEnvio = null; ir('#/login'); };
+acoes.sair = () => { sessao.limpar(); ultimoEnvio = null; document.getElementById('toast').hidden = true; ir('#/login'); };
 acoes.restaurar = () => { oficina = repo.restaurarDemonstracao(); sessao.limpar(); toast('Dados de demonstração restaurados.'); render(); };
 
 // ------------------------------------------------------------------ US01 Login

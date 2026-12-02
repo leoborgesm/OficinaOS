@@ -138,3 +138,19 @@ test('US06: OS com orçamento recusado sai da lista do mecânico', () => {
   ctx.o.responderOrcamento(ctx.codigo, Object.fromEntries(ctx.os.itens.map((i) => [i.id, false])));
   assert.equal(ctx.o.listarOSDoMecanico('m').length, 0);
 });
+
+test('US13: pagamento acima do saldo é recusado', () => {
+  const ctx = comOrcamento();
+  ctx.o.responderOrcamento(ctx.codigo, Object.fromEntries(ctx.os.itens.map((i) => [i.id, true])));
+  ctx.o.atualizarStatus(ctx.os.id, StatusOS.PRONTO, ctx.mecanico);
+  assert.throws(() => ctx.o.registrarPagamento(ctx.os.id, { forma: 'Pix', valor: 100000 }), /maior que o saldo/);
+});
+
+test('US02/US04: busca por placa não confunde com CPF; código de peça ignora maiúsculas e espaços', () => {
+  const { o } = oficinaBase();
+  const c2 = o.cadastrarCliente({ nome: 'Outro', cpf: '000.123.000-00', telefone: '1' });
+  o.cadastrarVeiculo(c2.id, { placa: 'XYZ9Z99', marca: 'a', modelo: 'b', ano: 2000 });
+  assert.deepEqual(o.buscarClientes('ABC1D23').map((c) => c.nome), ['Cli']);
+  assert.throws(() => o.cadastrarPeca({ codigo: ' p1 ', descricao: 'x', preco: 10 }), /código/);
+  assert.throws(() => o.cadastrarServico({ descricao: 'mão de obra', precoPadrao: 10 }), /serviço/);
+});

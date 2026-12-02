@@ -112,7 +112,7 @@ export class Peca {
 
   // US04 - novo preço vale apenas para orçamentos futuros
   alterarPreco(novoPreco) {
-    if (!(Number(novoPreco) > 0)) throw new ErroDeNegocio('O preço deve ser maior que zero.');
+    if (!(Number(novoPreco) >= 0.01)) throw new ErroDeNegocio('O preço deve ser de pelo menos R$ 0,01.');
     this.preco = Number(novoPreco);
   }
 }
@@ -124,7 +124,7 @@ export class Servico {
 
   // US04
   alterarPreco(novoPreco) {
-    if (!(Number(novoPreco) > 0)) throw new ErroDeNegocio('O preço deve ser maior que zero.');
+    if (!(Number(novoPreco) >= 0.01)) throw new ErroDeNegocio('O preço deve ser de pelo menos R$ 0,01.');
     this.precoPadrao = Number(novoPreco);
   }
 }
@@ -317,6 +317,9 @@ export class OrdemServico {
   // US13
   registrarPagamento(pagamento) {
     if (this.status !== StatusOS.PRONTO) throw new ErroDeNegocio('Só é possível receber pagamento de OS com status "Pronto".');
+    if (pagamento.valor > this.saldoDevedor() + 0.001) {
+      throw new ErroDeNegocio(`O valor é maior que o saldo a receber (${this.saldoDevedor().toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}).`);
+    }
     this.pagamentos.push(pagamento);
     return this.saldoDevedor();
   }
