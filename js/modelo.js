@@ -73,9 +73,15 @@ export class Cliente {
 
   // US02 - cliente precisa de nome, CPF e telefone
   validar() {
+    this.nome = (this.nome || '').trim();
+    this.cpf = (this.cpf || '').trim();
+    this.telefone = (this.telefone || '').trim();
     if (!this.nome || !this.cpf || !this.telefone) {
       throw new ErroDeNegocio('Nome, CPF e telefone são obrigatórios.');
     }
+    if (this.cpf.replace(/\D/g, '').length !== 11) throw new ErroDeNegocio('O CPF deve ter 11 dígitos.');
+    const fone = this.telefone.replace(/\D/g, '').length;
+    if (fone < 10 || fone > 11) throw new ErroDeNegocio('Informe o telefone com DDD (10 ou 11 dígitos).');
   }
 
   temContatoValido() {
@@ -90,6 +96,11 @@ export class Veiculo {
 
   static normalizarPlaca(placa = '') {
     return placa.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  }
+
+  // US02 - aceita o padrão antigo (ABC1234) e o Mercosul (ABC1D23)
+  static placaValida(placa) {
+    return /^[A-Z]{3}[0-9][A-Z0-9][0-9]{2}$/.test(placa);
   }
 
   // US05 - quilometragem menor que a última registrada pede confirmação

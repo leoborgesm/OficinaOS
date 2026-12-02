@@ -30,19 +30,40 @@ export class Oficina {
 
   // ------------------------------------------------------------ US02
   cadastrarCliente(dados) {
-    const cliente = new Cliente(dados);
-    cliente.validar();
-    if (this.buscarClientePorCpf(cliente.cpf)) throw new ErroDeNegocio('Já existe um cliente com este CPF.');
+    const cliente = this.validarNovoCliente(dados);
     this.clientes.push(cliente);
     return cliente;
   }
 
+  validarNovoCliente(dados) {
+    const cliente = new Cliente(dados);
+    cliente.validar();
+    if (this.buscarClientePorCpf(cliente.cpf)) throw new ErroDeNegocio('Já existe um cliente com este CPF.');
+    return cliente;
+  }
+
+  // US02 - valida cliente e veículo antes de gravar qualquer um dos dois
+  cadastrarClienteComVeiculo(dadosCliente, dadosVeiculo) {
+    const cliente = this.validarNovoCliente(dadosCliente);
+    const veiculo = this.validarNovoVeiculo(cliente.id, dadosVeiculo);
+    this.clientes.push(cliente);
+    this.veiculos.push(veiculo);
+    return { cliente, veiculo };
+  }
+
   // US02
   cadastrarVeiculo(clienteId, dados) {
-    const veiculo = new Veiculo({ ...dados, clienteId });
-    if (!veiculo.placa || !veiculo.modelo) throw new ErroDeNegocio('Placa e modelo são obrigatórios.');
-    if (this.veiculos.some((v) => v.placa === veiculo.placa)) throw new ErroDeNegocio('Esta placa já está cadastrada.');
+    this.buscar(this.clientes, clienteId);
+    const veiculo = this.validarNovoVeiculo(clienteId, dados);
     this.veiculos.push(veiculo);
+    return veiculo;
+  }
+
+  validarNovoVeiculo(clienteId, dados) {
+    const veiculo = new Veiculo({ ...dados, modelo: (dados.modelo || '').trim(), marca: (dados.marca || '').trim(), clienteId });
+    if (!veiculo.placa || !veiculo.modelo) throw new ErroDeNegocio('Placa e modelo são obrigatórios.');
+    if (!Veiculo.placaValida(veiculo.placa)) throw new ErroDeNegocio('Placa inválida. Use o formato ABC1234 ou ABC1D23.');
+    if (this.veiculos.some((v) => v.placa === veiculo.placa)) throw new ErroDeNegocio('Esta placa já está cadastrada.');
     return veiculo;
   }
 

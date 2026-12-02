@@ -84,6 +84,7 @@ function render(manterRolagem = false) {
     const m = hash.match(rota.padrao);
     if (!m) continue;
     if (!rota.publica && !usuario) return ir('#/login');
+    if (hash === '#/login' && usuario) return ir(rotaInicial(usuario));
     if (rota.funcao && !usuario.podeAcessar(rota.funcao)) return ir(rotaInicial(usuario));
     const conteudo = rota.tela(usuario, ...m.slice(1));
     if (conteudo === undefined) return;
@@ -129,7 +130,7 @@ raiz.addEventListener('click', (ev) => {
   if (linha) ir(linha.dataset.href);
 });
 
-acoes.sair = () => { sessao.limpar(); ultimoEnvio = null; document.getElementById('toast').hidden = true; ir('#/login'); };
+acoes.sair = () => { sessao.limpar(); ultimoEnvio = null; kmConfirmado = null; clienteAberto = null; novaOS = { termo: '', clienteId: null, veiculoId: null, cadastrando: false }; document.getElementById('toast').hidden = true; ir('#/login'); };
 acoes.restaurar = () => { oficina = repo.restaurarDemonstracao(); sessao.limpar(); toast('Dados de demonstração restaurados.'); render(); };
 
 // ------------------------------------------------------------------ US01 Login
@@ -245,7 +246,7 @@ acoes['copiar-link'] = async () => {
 // ------------------------------------------------------------------ US05 Nova OS (inclui US02 quando o cliente não existe)
 let novaOS = { termo: '', clienteId: null, veiculoId: null, cadastrando: false };
 function telaNovaOS() {
-  const resultados = novaOS.termo ? oficina.buscarClientes(novaOS.termo).slice(0, 8) : [];
+  const resultados = novaOS.termo.trim() ? oficina.buscarClientes(novaOS.termo).slice(0, 8) : [];
   const cliente = novaOS.clienteId ? oficina.buscar(oficina.clientes, novaOS.clienteId) : null;
   const veiculos = cliente ? oficina.veiculosDoCliente(cliente.id) : [];
   const veiculo = novaOS.veiculoId ? oficina.buscar(oficina.veiculos, novaOS.veiculoId) : null;
@@ -274,7 +275,7 @@ function telaNovaOS() {
       </form></div>`) : ''}`;
 }
 function resultadosBusca(lista) {
-  if (!novaOS.termo) return '';
+  if (!novaOS.termo.trim()) return '';
   if (lista.length === 0) return `<div class="alerta info">Cliente não encontrado. <a href="#" data-acao="novo-cliente">Cadastrar novo cliente</a></div>`;
   return `<table><tbody>${lista.map((c) => `<tr class="clicavel" data-acao="escolher-cliente" data-id="${c.id}"><td><strong>${esc(c.nome)}</strong></td><td class="muted">${esc(c.cpf)}</td><td class="muted small">${oficina.veiculosDoCliente(c.id).map((v) => v.placa).join(', ')}</td></tr>`).join('')}</tbody></table>
     <p class="small"><a href="#" data-acao="novo-cliente">Não é nenhum destes? Cadastrar novo cliente</a></p>`;
@@ -293,11 +294,7 @@ acoes['trocar-cliente'] = () => { novaOS = { termo: '', clienteId: null, veiculo
 acoes['novo-cliente'] = () => { novaOS.cadastrando = true; render(); document.querySelector('[data-form="cadastro-rapido"] input')?.focus(); };
 acoes['escolher-veiculo'] = (el) => { novaOS.veiculoId = el.dataset.id; render(); };
 acoes['cadastro-rapido'] = (d) => {
-  const r = tentar(() => {
-    const cliente = oficina.cadastrarCliente(d);
-    const veiculo = oficina.cadastrarVeiculo(cliente.id, d);
-    return { cliente, veiculo };
-  });
+  const r = tentar(() => oficina.cadastrarClienteComVeiculo(d, d));
   if (!r) return;
   novaOS = { termo: '', clienteId: r.cliente.id, veiculoId: r.veiculo.id, cadastrando: false };
   toast(`Cliente ${r.cliente.nome} e veículo ${r.veiculo.placa} cadastrados.`);
@@ -313,17 +310,19 @@ acoes['veiculo-rapido'] = (d) => {
 acoes['abrir-os'] = (d) => {
   const veiculo = oficina.buscar(oficina.veiculos, novaOS.veiculoId);
   const ultima = veiculo.ultimaQuilometragem(oficina.ordens);
-  if (Number(d.kmEntrada) < ultima && !confirmarKm(ultima)) return;
+  if (Number(d.kmEntrada) < ultima && !confirmarKm(ultima, `${veiculo.id}:${d.kmEntrada}`)) return;
+  kmConfirmado = null;
   const os = tentar(() => oficina.abrirOS({ ...d, veiculoId: veiculo.id }, usuarioAtual()));
   if (!os) return;
   novaOS = { termo: '', clienteId: null, veiculoId: null, cadastrando: false };
   toast(`OS ${os.numero} aberta. Entregue este número ao cliente.`);
   ir(`#/os/${os.id}`);
 };
-let kmConfirmado = false;
-function confirmarKm(ultima) {
-  if (kmConfirmado) { kmConfirmado = false; return true; }
-  kmConfirmado = true;
+// a confirmação vale só para o mesmo veículo e o mesmo valor de km
+let kmConfirmado = null;
+function confirmarKm(ultima, chave) {
+  if (kmConfirmado === chave) { kmConfirmado = null; return true; }
+  kmConfirmado = chave;
   toast(`⚠ A quilometragem é menor que a última registrada (${ultima.toLocaleString('pt-BR')} km). Clique em "Abrir OS" de novo para confirmar.`);
   return false;
 }
@@ -342,7 +341,7 @@ function formularioCliente(form) {
 function camposVeiculo() {
   return `<div class="linha">
       <div class="campo"><label>Placa *</label><input name="placa" required placeholder="ABC1D23"></div>
-      <div class="campo"><label>Marca</label><input name="marca" required></div>
+      <div class="campo"><label>Marca *</label><input name="marca" required></div>
       <div class="campo"><label>Modelo *</label><input name="modelo" required></div>
       <div class="campo"><label>Ano</label><input name="ano" type="number" min="1950" max="2030" required></div>
       <div class="campo"><label>Cor</label><input name="cor"></div>
@@ -374,8 +373,8 @@ acoes['mostrar-form-cliente'] = () => { const f = document.getElementById('form-
 acoes['buscar-clientes'] = (el) => { try { sessionStorage.setItem('oficinaos:buscaClientes', el.value); } catch (e) { /* ignore */ } render(); };
 acoes['add-veiculo'] = (el) => { clienteAberto = clienteAberto === el.dataset.id ? null : el.dataset.id; render(); };
 acoes['salvar-cliente'] = (d) => {
-  const r = tentar(() => { const c = oficina.cadastrarCliente(d); oficina.cadastrarVeiculo(c.id, d); return c; });
-  if (r) { toast(`Cliente ${r.nome} cadastrado.`); render(); }
+  const r = tentar(() => oficina.cadastrarClienteComVeiculo(d, d));
+  if (r) { toast(`Cliente ${r.cliente.nome} cadastrado.`); render(); }
 };
 acoes['salvar-veiculo'] = (d) => {
   const v = tentar(() => oficina.cadastrarVeiculo(clienteAberto, d));

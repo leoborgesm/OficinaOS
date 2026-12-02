@@ -13,7 +13,7 @@ function oficinaBase() {
     pecas: [{ id: 'p1', codigo: 'P1', descricao: 'Pastilha', preco: 100 }],
     servicos: [{ id: 's1', descricao: 'Mão de obra', precoPadrao: 50 }],
   });
-  const c = o.cadastrarCliente({ nome: 'Cli', cpf: '111', telefone: '349999' });
+  const c = o.cadastrarCliente({ nome: 'Cli', cpf: '111.111.111-11', telefone: '(34) 99999-0000' });
   const v = o.cadastrarVeiculo(c.id, { placa: 'abc-1d23', marca: 'Fiat', modelo: 'Uno', ano: 2010 });
   const atendente = o.usuarios[0];
   const mecanico = o.usuarios[1];
@@ -148,9 +148,21 @@ test('US13: pagamento acima do saldo é recusado', () => {
 
 test('US02/US04: busca por placa não confunde com CPF; código de peça ignora maiúsculas e espaços', () => {
   const { o } = oficinaBase();
-  const c2 = o.cadastrarCliente({ nome: 'Outro', cpf: '000.123.000-00', telefone: '1' });
+  const c2 = o.cadastrarCliente({ nome: 'Outro', cpf: '000.123.000-00', telefone: '34988887777' });
   o.cadastrarVeiculo(c2.id, { placa: 'XYZ9Z99', marca: 'a', modelo: 'b', ano: 2000 });
   assert.deepEqual(o.buscarClientes('ABC1D23').map((c) => c.nome), ['Cli']);
   assert.throws(() => o.cadastrarPeca({ codigo: ' p1 ', descricao: 'x', preco: 10 }), /código/);
   assert.throws(() => o.cadastrarServico({ descricao: 'mão de obra', precoPadrao: 10 }), /serviço/);
+});
+
+test('US02: cadastro com placa inválida ou repetida não deixa cliente sem veículo', () => {
+  const { o } = oficinaBase();
+  const antes = o.clientes.length;
+  assert.throws(() => o.cadastrarClienteComVeiculo({ nome: 'Novo', cpf: '222.222.222-22', telefone: '34911112222' }, { placa: 'ABC1D23', marca: 'x', modelo: 'y', ano: 2000 }), /placa/);
+  assert.throws(() => o.cadastrarClienteComVeiculo({ nome: 'Novo', cpf: '222.222.222-22', telefone: '34911112222' }, { placa: 'a', marca: 'x', modelo: 'y', ano: 2000 }), /inválida/);
+  assert.equal(o.clientes.length, antes);
+  const r = o.cadastrarClienteComVeiculo({ nome: 'Novo', cpf: '222.222.222-22', telefone: '34911112222' }, { placa: 'xyz-1234', marca: 'x', modelo: 'y', ano: 2000 });
+  assert.equal(r.veiculo.placa, 'XYZ1234');
+  assert.throws(() => o.cadastrarCliente({ nome: '   ', cpf: '333.333.333-33', telefone: '34911112222' }), /obrigatórios/);
+  assert.throws(() => o.cadastrarCliente({ nome: 'X', cpf: 'abc', telefone: '34911112222' }), /11 dígitos/);
 });
