@@ -122,3 +122,19 @@ test('US15: painel soma o faturamento do mês das OS encerradas', () => {
   assert.equal(painel.faturamento, 250);
   assert.equal(painel.encerradasNoMes.length, 1);
 });
+
+test('US07: quantidade fracionária, diagnóstico vazio e previsão no passado são recusados', () => {
+  const { o, os, mecanico } = oficinaBase();
+  assert.throws(() => o.lancarItem(os.id, { origem: 'peca', catalogoId: 'p1', quantidade: 1.5 }), /inteiro/);
+  assert.throws(() => os.registrarDiagnostico('   '), /diagnóstico/);
+  assert.throws(() => o.lancarItem(os.id, { origem: 'manual', descricao: '  ', valor: 10, quantidade: 1 }), /descrição/);
+  os.registrarDiagnostico('ok');
+  o.lancarItem(os.id, { origem: 'peca', catalogoId: 'p1', quantidade: 1 });
+  assert.throws(() => os.concluirOrcamento(mecanico, '2020-01-01'), /passado/);
+});
+
+test('US06: OS com orçamento recusado sai da lista do mecânico', () => {
+  const ctx = comOrcamento();
+  ctx.o.responderOrcamento(ctx.codigo, Object.fromEntries(ctx.os.itens.map((i) => [i.id, false])));
+  assert.equal(ctx.o.listarOSDoMecanico('m').length, 0);
+});

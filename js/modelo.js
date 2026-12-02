@@ -133,6 +133,7 @@ export class Servico {
 export class ItemOS {
   constructor({ id = novoId(), tipo, descricao, quantidade, valorUnitario, situacao = SituacaoItem.PENDENTE, pecaId = null, servicoId = null }) {
     if (!(Number(quantidade) > 0)) throw new ErroDeNegocio('A quantidade deve ser maior que zero.');
+    if (!Number.isInteger(Number(quantidade))) throw new ErroDeNegocio('A quantidade deve ser um número inteiro.');
     Object.assign(this, { id, tipo, descricao, quantidade: Number(quantidade), valorUnitario: Number(valorUnitario), situacao, pecaId, servicoId });
   }
 
@@ -202,6 +203,7 @@ export class OrdemServico {
   // US07
   registrarDiagnostico(texto) {
     this.exigirStatus(StatusOS.EM_DIAGNOSTICO, 'O diagnóstico só pode ser alterado durante o diagnóstico.');
+    if (!texto || !texto.trim()) throw new ErroDeNegocio('Escreva o diagnóstico.');
     this.diagnostico = texto.trim();
   }
 
@@ -235,7 +237,11 @@ export class OrdemServico {
     this.exigirStatus(StatusOS.EM_DIAGNOSTICO, 'O orçamento já foi concluído.');
     if (!this.diagnostico) throw new ErroDeNegocio('Registre o diagnóstico antes de concluir.');
     if (this.itens.length === 0) throw new ErroDeNegocio('O orçamento precisa ter pelo menos um item.');
-    if (dataPrevisao) this.dataPrevisao = dataPrevisao;
+    if (dataPrevisao) {
+      const hoje = new Date().toISOString().slice(0, 10);
+      if (dataPrevisao < hoje) throw new ErroDeNegocio('A previsão de entrega não pode ser no passado.');
+      this.dataPrevisao = dataPrevisao;
+    }
     this.mudarStatus(StatusOS.AGUARDANDO_APROVACAO, usuario?.id, 'Orçamento concluído');
   }
 

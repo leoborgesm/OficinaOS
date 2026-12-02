@@ -49,7 +49,8 @@ function tentar(fn) {
     salvar();
     return r;
   } catch (e) {
-    if (e instanceof ErroDeNegocio) { toast('⚠ ' + e.message); return undefined; }
+    // salva mesmo com erro: algumas regras registram estado antes de recusar (ex.: tentativas de placa)
+    if (e instanceof ErroDeNegocio) { salvar(); toast('⚠ ' + e.message); return undefined; }
     throw e;
   }
 }
@@ -60,8 +61,8 @@ const dadosForm = (form) => Object.fromEntries(new FormData(form).entries());
 // ------------------------------------------------------------------ rotas
 const ROTAS = [
   { padrao: /^#\/login$/, tela: telaLogin, publica: true },
-  { padrao: /^#\/c\/([A-Z0-9]+)\/historico$/, tela: telaClienteHistorico, publica: true },
-  { padrao: /^#\/c\/([A-Z0-9]+)$/, tela: telaCliente, publica: true },
+  { padrao: /^#\/c\/([A-Za-z0-9]+)\/historico$/, tela: (u, c) => telaClienteHistorico(u, c.toUpperCase()), publica: true },
+  { padrao: /^#\/c\/([A-Za-z0-9]+)$/, tela: (u, c) => telaCliente(u, c.toUpperCase()), publica: true },
   { padrao: /^#\/painel$/, tela: telaPainel, funcao: 'painel' },
   { padrao: /^#\/ordens$/, tela: telaOrdens, funcao: 'ordens' },
   { padrao: /^#\/nova-os$/, tela: telaNovaOS, funcao: 'nova-os' },
@@ -76,7 +77,7 @@ function rotaInicial(usuario) {
   return { [Perfil.ATENDENTE]: '#/ordens', [Perfil.MECANICO]: '#/minhas-os', [Perfil.PROPRIETARIO]: '#/painel' }[usuario.perfil];
 }
 
-function render() {
+function render(manterRolagem = false) {
   const hash = location.hash || '#/login';
   const usuario = usuarioAtual();
   for (const rota of ROTAS) {
@@ -88,7 +89,7 @@ function render() {
     if (conteudo === undefined) return;
     raiz.innerHTML = rota.publica ? conteudo : moldura(usuario, conteudo);
     ligarEventos();
-    window.scrollTo(0, 0);
+    if (!manterRolagem) window.scrollTo(0, 0);
     return;
   }
   ir(usuario ? rotaInicial(usuario) : '#/login');
@@ -397,6 +398,11 @@ acoes['filtro-minhas'] = (el) => { try { sessionStorage.setItem('oficinaos:filtr
 function telaDetalheOS(usuario, id) {
   const os = oficina.ordens.find((o) => o.id === id);
   if (!os) return '<div class="cartao vazio">OS não encontrada.</div>';
+  if (usuario.perfil === Perfil.MECANICO && os.mecanicoId !== usuario.id) {
+    toast('⚠ Esta OS não está atribuída a você.');
+    ir('#/minhas-os');
+    return undefined;
+  }
   const v = oficina.buscar(oficina.veiculos, os.veiculoId);
   const c = oficina.buscar(oficina.clientes, v.clienteId);
   const mec = oficina.usuarios.find((u) => u.id === os.mecanicoId);
@@ -482,7 +488,7 @@ acoes['remover-item'] = (el) => { if (tentar(() => { osDaRota().removerItem(el.d
 acoes['concluir-orcamento'] = () => {
   const os = osDaRota();
   const diag = document.getElementById('diag');
-  if (diag && diag.value.trim()) tentar(() => os.registrarDiagnostico(diag.value));
+  if (diag && tentar(() => { os.registrarDiagnostico(diag.value); return true; }) === undefined) return;
   const prev = document.getElementById('prev')?.value || null;
   if (tentar(() => { os.concluirOrcamento(usuarioAtual(), prev); return true; })) { toast(`Orçamento da OS ${os.numero} concluído. A recepção já pode enviar o link.`); render(); }
 };
@@ -612,7 +618,7 @@ function telaCliente(_u, codigo) {
     ${os.status === StatusOS.ENTREGUE ? `<div class="alerta sucesso">Serviço concluído e veículo entregue em ${data(os.dataEncerramento)}. Valor pago: <strong>${moeda(os.totalPago())}</strong>.</div>` : ''}
     ${os.status === StatusOS.PRONTO ? '<div class="alerta sucesso"><strong>Seu carro está pronto!</strong> Pode vir buscar.</div>' : ''}
     ${os.status === StatusOS.ORCAMENTO_RECUSADO ? '<div class="alerta aviso">Você recusou todos os itens. A recepção vai entrar em contato.</div>' : ''}
-    <div class="cartao"><dl class="dados"><dt>Previsão</dt><dd>${os.dataPrevisao ? data(os.dataPrevisao) : 'A previsão ainda será definida'}</dd><dt>Valor aprovado</dt><dd class="num">${moeda(os.totalAprovado())}</dd></dl></div>
+    <div class="cartao"><dl class="dados">${os.estaEncerrada() ? '' : `<dt>Previsão</dt><dd>${os.dataPrevisao ? data(os.dataPrevisao) : 'A previsão ainda será definida'}</dd>`}<dt>Valor aprovado</dt><dd class="num">${moeda(os.totalAprovado())}</dd></dl></div>
     <div class="cartao"><h2>Andamento</h2><ul class="timeline">${os.linhaDoTempo().map((h) => `<li><strong>${nomeEtapa(h)}</strong><div class="small muted">${dataHora(h.dataHora)}</div></li>`).join('')}</ul></div>
     <div class="cartao"><h2>Itens</h2>${os.itens.map((i) => `<div class="item-decisao"><span class="i-${i.situacao}">${esc(i.descricao)}</span><span class="num small">${moeda(i.subtotal())}</span></div>`).join('')}</div>
     <a class="btn" style="width:100%;justify-content:center" href="#/c/${codigo}/historico">Ver histórico do veículo</a>`);
@@ -621,12 +627,12 @@ function clienteMoldura(conteudo) {
   return `<div class="celular"><div class="topo-cliente"><div class="marca" style="justify-content:center"><span class="logo">OS</span>OficinaOS</div></div>${conteudo}</div>`;
 }
 acoes['validar-placa'] = (d) => {
-  const codigo = location.hash.split('/')[2];
+  const codigo = location.hash.split('/')[2].toUpperCase();
   if (tentar(() => oficina.validarAcessoCliente(codigo, d.placa))) { acessosCliente.add(codigo); decisoes = {}; render(); }
 };
-acoes.decidir = (el) => { decisoes[el.dataset.id] = el.dataset.v === '1'; render(); };
+acoes.decidir = (el) => { decisoes[el.dataset.id] = el.dataset.v === '1'; render(true); };
 acoes['confirmar-decisao'] = () => {
-  const codigo = location.hash.split('/')[2];
+  const codigo = location.hash.split('/')[2].toUpperCase();
   const os = tentar(() => oficina.responderOrcamento(codigo, decisoes));
   if (!os) return;
   decisoes = {};

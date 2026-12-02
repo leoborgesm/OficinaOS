@@ -131,7 +131,7 @@ export class Oficina {
   // ------------------------------------------------------------ US06
   listarOSDoMecanico(mecanicoId, status = '') {
     return this.ordens
-      .filter((o) => o.mecanicoId === mecanicoId && !o.estaEncerrada())
+      .filter((o) => o.mecanicoId === mecanicoId && !o.estaEncerrada() && o.status !== StatusOS.ORCAMENTO_RECUSADO)
       .filter((o) => !status || o.status === status)
       .sort((a, b) => a.dataAbertura.localeCompare(b.dataAbertura));
   }
@@ -153,8 +153,8 @@ export class Oficina {
       const servico = this.buscar(this.servicos, catalogoId);
       item = new ItemOS({ tipo: 'serviço', descricao: servico.descricao, quantidade, valorUnitario: servico.precoPadrao, servicoId: servico.id });
     } else {
-      if (!descricao || !(Number(valor) > 0)) throw new ErroDeNegocio('Informe descrição e valor do item manual.');
-      item = new ItemOS({ tipo: 'manual', descricao, quantidade, valorUnitario: valor });
+      if (!descricao?.trim() || !(Number(valor) > 0)) throw new ErroDeNegocio('Informe descrição e valor do item manual.');
+      item = new ItemOS({ tipo: 'manual', descricao: descricao.trim(), quantidade, valorUnitario: valor });
     }
     return os.adicionarItem(item);
   }
@@ -189,9 +189,11 @@ export class Oficina {
       if (controle.falhas >= MAX_TENTATIVAS) {
         controle.bloqueadoAte = instante + BLOQUEIO_MS;
         controle.falhas = 0;
+        this.tentativasAcesso[codigo] = controle;
+        throw new ErroDeNegocio('A placa não confere. Acesso bloqueado por 15 minutos.');
       }
       this.tentativasAcesso[codigo] = controle;
-      throw new ErroDeNegocio('A placa não confere com este link.');
+      throw new ErroDeNegocio(`A placa não confere com este link. Restam ${MAX_TENTATIVAS - controle.falhas} tentativas.`);
     }
     delete this.tentativasAcesso[codigo];
     return os;
