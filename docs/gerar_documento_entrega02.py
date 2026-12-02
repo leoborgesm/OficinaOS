@@ -12,8 +12,8 @@ FIG = sys.argv[1]
 DIAGRAMA = sys.argv[2]
 SAIDA = sys.argv[3]
 VIDEO = sys.argv[4] if len(sys.argv) > 4 else "[LINK DO VÍDEO]"
-REPO = "https://github.com/leoborgesm/oficinaos"
-APP = "https://leoborgesm.github.io/oficinaos/"
+REPO = "https://github.com/leoborgesm/OficinaOS"
+APP = "https://leoborgesm.github.io/OficinaOS/"
 FONTE = "Arial"
 
 doc = Document()

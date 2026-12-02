@@ -24,7 +24,7 @@ python3 -m http.server 8000
 # abra http://localhost:8000
 ```
 
-Também roda direto pelo GitHub Pages (Settings → Pages → branch `main`, pasta raiz).
+Versão publicada: https://leoborgesm.github.io/OficinaOS/
 
 ### Usuários de demonstração (senha `1234`)
 
