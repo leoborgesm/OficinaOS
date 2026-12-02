@@ -288,6 +288,11 @@ export class OrdemServico {
     this.historico.push(new HistoricoStatus({ status: novoStatus, usuarioId, observacao, dataHora }));
   }
 
+  // US11 - linha do tempo de status, em ordem cronológica
+  linhaDoTempo() {
+    return [...this.historico].sort((x, y) => x.dataHora.localeCompare(y.dataHora));
+  }
+
   // UC16 - confere a placa informada pelo cliente
   validarPlaca(placaInformada, veiculo) {
     return Veiculo.normalizarPlaca(placaInformada) === veiculo.placa;

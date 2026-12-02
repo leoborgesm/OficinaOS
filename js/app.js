@@ -423,7 +423,7 @@ function telaDetalheOS(usuario, id) {
         ${os.codigoAcesso ? `<dt>Link</dt><dd>enviado ${dataHora(os.linkEnviadoEm)} · <a href="${baseUrl()}#/c/${os.codigoAcesso}" target="_blank" rel="noopener">abrir</a></dd>` : ''}
       </dl></div>
       <div class="cartao"><h2>Linha do tempo</h2><ul class="timeline">
-        ${os.historico.map((h) => `<li><strong>${esc(h.status)}</strong> <span class="muted small">${dataHora(h.dataHora)} · ${esc(nomeUsuario(h.usuarioId))}</span>${h.observacao ? `<div class="small">${esc(h.observacao)}</div>` : ''}</li>`).join('')}
+        ${os.linhaDoTempo().map((h) => `<li><strong>${esc(h.status)}</strong> <span class="muted small">${dataHora(h.dataHora)} · ${esc(nomeUsuario(h.usuarioId))}</span>${h.observacao ? `<div class="small">${esc(h.observacao)}</div>` : ''}</li>`).join('')}
       </ul>${os.notificacoes.map((n) => `<div class="alerta ${n.sucesso ? 'sucesso' : 'erro'} small">${n.sucesso ? `Aviso enviado por ${esc(n.canal)}` : 'Falha no aviso: contate o cliente'} em ${dataHora(n.enviadaEm)}: "${esc(n.mensagem)}"</div>`).join('')}</div>
     </div>
 
@@ -613,7 +613,7 @@ function telaCliente(_u, codigo) {
     ${os.status === StatusOS.PRONTO ? '<div class="alerta sucesso"><strong>Seu carro está pronto!</strong> Pode vir buscar.</div>' : ''}
     ${os.status === StatusOS.ORCAMENTO_RECUSADO ? '<div class="alerta aviso">Você recusou todos os itens. A recepção vai entrar em contato.</div>' : ''}
     <div class="cartao"><dl class="dados"><dt>Previsão</dt><dd>${os.dataPrevisao ? data(os.dataPrevisao) : 'A previsão ainda será definida'}</dd><dt>Valor aprovado</dt><dd class="num">${moeda(os.totalAprovado())}</dd></dl></div>
-    <div class="cartao"><h2>Andamento</h2><ul class="timeline">${os.historico.map((h) => `<li><strong>${nomeEtapa(h)}</strong><div class="small muted">${dataHora(h.dataHora)}</div></li>`).join('')}</ul></div>
+    <div class="cartao"><h2>Andamento</h2><ul class="timeline">${os.linhaDoTempo().map((h) => `<li><strong>${nomeEtapa(h)}</strong><div class="small muted">${dataHora(h.dataHora)}</div></li>`).join('')}</ul></div>
     <div class="cartao"><h2>Itens</h2>${os.itens.map((i) => `<div class="item-decisao"><span class="i-${i.situacao}">${esc(i.descricao)}</span><span class="num small">${moeda(i.subtotal())}</span></div>`).join('')}</div>
     <a class="btn" style="width:100%;justify-content:center" href="#/c/${codigo}/historico">Ver histórico do veículo</a>`);
 }

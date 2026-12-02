@@ -39,6 +39,14 @@ Para testar a tela do cliente, entre como atendente, clique em **Enviar link** n
 
 O link "Restaurar dados de demonstração", na tela de login, volta tudo ao estado inicial.
 
+## Testes
+
+As regras de negócio têm testes automatizados (11 casos, um ou mais por história):
+
+```bash
+npm test   # ou: node --test tests/*.test.mjs
+```
+
 ## Estrutura do código
 
 ```
@@ -49,6 +57,8 @@ js/modelo.js       classes de domínio (Usuario, Cliente, Veiculo, Peca, Servico
 js/oficina.js      classe Oficina: fachada com os casos de uso
 js/repositorio.js  persistência e dados de demonstração
 js/app.js          telas e navegação
+tests/             testes das regras de negócio (node:test)
+docs/              diagrama de classes (gerado com docs/gerar_diagrama.py)
 ```
 
 O diagrama de classes e a tabela de rastreabilidade (qual método implementa cada história) estão no documento da Entrega 02.
