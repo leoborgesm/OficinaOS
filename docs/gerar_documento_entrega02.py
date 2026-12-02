@@ -343,10 +343,10 @@ for arq, leg, larg in figs:
     figura(f"{FIG}/{arq}", larg, leg)
 
 titulo("4.3 Testes automatizados", 2)
-par("Como visto na disciplina, as regras de negócio têm testes automatizados de unidade. São 11 casos de teste, escritos com o executor de testes "
-    "nativo do Node.js (node:test), que verificam, entre outros: login de usuário inativo, bloqueio de segunda OS aberta para o mesmo veículo, "
+par("Como visto na disciplina, as regras de negócio têm testes automatizados de unidade. São 16 casos de teste, escritos com o executor de testes "
+    "nativo do Node.js (node:test), que verificam, entre outros: login de usuário inativo, validação de CPF e placa, cadastro de cliente e veículo sem deixar registro incompleto, bloqueio de segunda OS aberta para o mesmo veículo, "
     "orçamento sem itens, reenvio do link com o mesmo código, bloqueio após 5 placas erradas, aprovação parcial e recusa total do orçamento, "
-    "transições de status inválidas, pagamento parcial e faturamento do painel. Todos passam na versão entregue (comando npm test).")
+    "transições de status inválidas, pagamento parcial, pagamento acima do saldo e faturamento do painel. Todos passam na versão entregue (comando npm test).")
 
 titulo("4.4 Como acessar", 2)
 par("O sistema já vem com dados de demonstração. Na tela de login, basta clicar em um dos usuários abaixo; todos usam a senha 1234.")
