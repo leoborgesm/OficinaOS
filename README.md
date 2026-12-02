@@ -41,7 +41,7 @@ O link "Restaurar dados de demonstração", na tela de login, volta tudo ao esta
 
 ## Testes
 
-As regras de negócio têm testes automatizados (11 casos, um ou mais por história):
+As regras de negócio têm testes automatizados (11 casos cobrindo as regras principais: login, abertura de OS, orçamento, link do cliente, aprovação, status, pagamento e painel):
 
 ```bash
 npm test   # ou: node --test tests/*.test.mjs
