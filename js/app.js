@@ -128,7 +128,7 @@ raiz.addEventListener('click', (ev) => {
   if (linha) ir(linha.dataset.href);
 });
 
-acoes.sair = () => { sessao.limpar(); ir('#/login'); };
+acoes.sair = () => { sessao.limpar(); ultimoEnvio = null; ir('#/login'); };
 acoes.restaurar = () => { oficina = repo.restaurarDemonstracao(); sessao.limpar(); toast('Dados de demonstração restaurados.'); render(); };
 
 // ------------------------------------------------------------------ US01 Login
@@ -217,8 +217,8 @@ acoes['filtro-os'] = (el) => { try { sessionStorage.setItem('oficinaos:filtroOS'
 
 // ------------------------------------------------------------------ US08 Enviar orçamento
 let ultimoEnvio = null;
-function painelLink() {
-  if (!ultimoEnvio) return '';
+function painelLink(osId = null) {
+  if (!ultimoEnvio || (osId && ultimoEnvio.osId !== osId)) return '';
   const e = ultimoEnvio;
   const wpp = `https://wa.me/55${e.telefone.replace(/\D/g, '')}?text=${encodeURIComponent(e.mensagem)}`;
   return `<div class="cartao" id="painel-link"><h2>Link do orçamento – OS ${esc(e.numero)}</h2>
@@ -232,7 +232,7 @@ acoes['enviar-link'] = (el) => {
   const os = oficina.buscar(oficina.ordens, el.dataset.id);
   const r = tentar(() => oficina.enviarOrcamento(os.id, baseUrl()));
   if (!r) return;
-  ultimoEnvio = { ...r, numero: os.numero };
+  ultimoEnvio = { ...r, numero: os.numero, osId: os.id };
   toast(`Link da OS ${os.numero} gerado e registrado em ${dataHora(os.linkEnviadoEm)}.`);
   render();
   document.getElementById('painel-link')?.scrollIntoView({ behavior: 'smooth' });
@@ -437,7 +437,7 @@ function telaDetalheOS(usuario, id) {
       ${podeEditar ? formularioItem(os) : ''}
       ${ehRecepcao && os.status === StatusOS.AGUARDANDO_APROVACAO ? `<div class="acoes" style="margin-top:1rem"><button class="btn primario" data-acao="enviar-link" data-id="${os.id}">${os.linkEnviadoEm ? 'Reenviar link ao cliente' : 'Enviar orçamento ao cliente'}</button></div>` : ''}
     </div>
-    ${ehRecepcao ? painelLink() : ''}
+    ${ehRecepcao ? painelLink(os.id) : ''}
     ${ehRecepcao && os.status === StatusOS.PRONTO ? painelEncerramento(os) : ''}
     ${os.pagamentos.length ? `<div class="cartao"><h2>Pagamentos</h2><table><tbody>${os.pagamentos.map((p) => `<tr><td>${dataHora(p.data)}</td><td>${esc(p.forma)}</td><td class="dir num">${moeda(p.valor)}</td></tr>`).join('')}</tbody></table></div>` : ''}`;
 }
